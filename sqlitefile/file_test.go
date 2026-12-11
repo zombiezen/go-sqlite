@@ -51,3 +51,37 @@ func TestFileRand(t *testing.T) {
 	ft := &ioxtest.Tester{F1: f1, F2: f2, T: t}
 	ft.Run()
 }
+
+func TestFileTruncateExtend(t *testing.T) {
+	conn, err := sqlite.OpenConn(":memory:", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
+
+	f, err := NewFileSize(conn, 8)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+
+	if _, err := io.WriteString(f, "abcdefgh"); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Truncate(5); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.Truncate(7); err != nil {
+		t.Fatalf("extending file: %v", err)
+	}
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		t.Fatal(err)
+	}
+	got, err := io.ReadAll(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := "abcde\x00\x00"; string(got) != want {
+		t.Errorf("file contents = %q; want %q", got, want)
+	}
+}

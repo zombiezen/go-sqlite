@@ -117,7 +117,7 @@ func (bb *File) zero(p1, p2 bbpos) error {
 			w = bb.rem(p1)
 		}
 		if p1.index == p2.index {
-			w = p2.pos
+			w = p2.pos - p1.pos
 		}
 		if w > int64(len(zeros)) {
 			w = int64(len(zeros))
