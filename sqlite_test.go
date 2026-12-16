@@ -749,6 +749,38 @@ func TestBlockOnBusy(t *testing.T) {
 	}
 }
 
+func TestColumnNameWithDuplicateAliases(t *testing.T) {
+	c, err := sqlite.OpenConn(":memory:", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := c.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+
+	stmt, err := c.Prepare("SELECT 1 AS total, 2 AS total, 3 AS other")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := make([]string, stmt.ColumnCount())
+	for i := range got {
+		got[i] = stmt.ColumnName(i)
+	}
+	if want := []string{"total", "total", "other"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("column names = %q; want %q", got, want)
+	}
+	for _, i := range []int{-1, len(got)} {
+		if name := stmt.ColumnName(i); name != "" {
+			t.Errorf("ColumnName(%d) = %q; want empty", i, name)
+		}
+	}
+	if index := stmt.ColumnIndex("total"); index != 1 {
+		t.Errorf("ColumnIndex(total) = %d; want 1", index)
+	}
+}
+
 func TestColumnIndex(t *testing.T) {
 	c, err := sqlite.OpenConn(":memory:", 0)
 	if err != nil {
