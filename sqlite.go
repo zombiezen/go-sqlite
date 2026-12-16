@@ -550,10 +550,13 @@ func (c *Conn) prepare(query string, flags uint32) (*Stmt, int, error) {
 
 	colCount := int(lib.Xsqlite3_column_count(c.tls, stmt.stmt))
 	stmt.colNames = make(map[string]int, colCount)
+	stmt.colNamesByPos = make([]string, colCount)
 	for i := 0; i < colCount; i++ {
 		cname := lib.Xsqlite3_column_name(c.tls, stmt.stmt, int32(i))
 		if cname != 0 {
-			stmt.colNames[libc.GoString(cname)] = i
+			name := libc.GoString(cname)
+			stmt.colNames[name] = i
+			stmt.colNamesByPos[i] = name
 		}
 	}
 
@@ -689,6 +692,7 @@ type Stmt struct {
 	query         string
 	bindNames     []string
 	colNames      map[string]int
+	colNamesByPos []string
 	bindErr       error
 	prepInterrupt bool // set if Prep was interrupted
 	lastHasRow    bool // last bool returned by Step
@@ -869,12 +873,10 @@ func (stmt *Stmt) ColumnCount() int {
 //
 // https://sqlite.org/c3ref/column_name.html
 func (stmt *Stmt) ColumnName(col int) string {
-	for name, namedCol := range stmt.colNames {
-		if namedCol == col {
-			return name
-		}
+	if col < 0 || col >= len(stmt.colNamesByPos) {
+		return ""
 	}
-	return ""
+	return stmt.colNamesByPos[col]
 }
 
 // BindParamCount reports the number of parameters in stmt.
