@@ -154,6 +154,26 @@ func TestChangeset(t *testing.T) {
 	}
 }
 
+func TestChangesetIteratorClosed(t *testing.T) {
+	iter, err := sqlite.NewChangesetIterator(new(bytes.Buffer))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := iter.Close(); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := iter.Next(); err == nil {
+		t.Error("Next did not return an error")
+	}
+	if _, err := iter.ForeignKeyConflicts(); err == nil {
+		t.Error("ForeignKeyConflicts did not return an error")
+	}
+	if _, err := iter.PrimaryKey(); err == nil {
+		t.Error("PrimaryKey did not return an error")
+	}
+}
+
 func TestChangesetInvert(t *testing.T) {
 	conn, s := fillSession(t)
 	defer func() {

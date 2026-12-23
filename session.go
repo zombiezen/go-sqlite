@@ -392,6 +392,9 @@ func (iter *ChangesetIterator) Close() error {
 //
 // https://www.sqlite.org/session/sqlite3changeset_next.html
 func (iter *ChangesetIterator) Next() (rowReturned bool, err error) {
+	if iter.ptr == 0 {
+		return false, fmt.Errorf("sqlite: iterate changeset: iterator finalized")
+	}
 	res := ResultCode(lib.Xsqlite3changeset_next(iter.tls, iter.ptr))
 	switch res {
 	case ResultRow:
@@ -530,6 +533,9 @@ func (iter *ChangesetIterator) ConflictValue(col int) (Value, error) {
 //
 // https://www.sqlite.org/session/sqlite3changeset_fk_conflicts.html
 func (iter *ChangesetIterator) ForeignKeyConflicts() (int, error) {
+	if iter.ptr == 0 {
+		return 0, fmt.Errorf("sqlite: get number of foreign key conflicts: iterator finalized")
+	}
 	pnOut, err := malloc(iter.tls, types.Size_t(unsafe.Sizeof(int32(0))))
 	if err != nil {
 		return 0, fmt.Errorf("sqlite: get number of foreign key conflicts: %v", err)
@@ -546,6 +552,9 @@ func (iter *ChangesetIterator) ForeignKeyConflicts() (int, error) {
 //
 // https://www.sqlite.org/session/sqlite3changeset_pk.html
 func (iter *ChangesetIterator) PrimaryKey() ([]bool, error) {
+	if iter.ptr == 0 {
+		return nil, fmt.Errorf("sqlite: get primary key columns: iterator finalized")
+	}
 	pabPK, err := malloc(iter.tls, ptrSize)
 	if err != nil {
 		return nil, fmt.Errorf("sqlite: get primary key columns: %v", err)

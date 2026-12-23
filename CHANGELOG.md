@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - User-defined functions that return specific error codes are now correctly propagated
   ([#133](https://github.com/zombiezen/go-sqlite/pull/133)).
+- `ChangesetIterator.Next`, `ChangesetIterator.ForeignKeyConflicts`,
+  and `ChangesetIterator.PrimaryKey` now return an error
+  instead of panicking when called after `Close`.
 
 ## [1.4.2][] - 2025-05-23
 
